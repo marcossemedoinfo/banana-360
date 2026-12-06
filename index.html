@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Ache a Banana 360° — Jogo Panorâmico Interativo</title>
+  <meta name="description" content="Explore 5 mundos panorâmicos em 360° com giroscópio ou arrastar, siga o radar quente/frio, use a lupa 2x e encontre a banana escondida!" />
+  <meta name="theme-color" content="#0f172a" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main id="app">
+    <!-- Canvas 360° em tela cheia -->
+    <canvas id="game-canvas" aria-label="Mundo panorâmico 360 graus"></canvas>
+
+    <!-- HUD do jogo -->
+    <section id="hud" class="hidden" aria-label="Controles do jogo">
+      <!-- Barra superior: Mundo + Bússola 360° + Cronômetro -->
+      <header class="hud-top">
+        <button id="btn-worlds" class="glass-pill world-pill" type="button" title="Trocar de mundo">
+          <span id="hud-world-icon">🌴</span>
+          <span id="hud-world-name">Selva Tropical</span>
+          <span class="chevron">▾</span>
+        </button>
+
+        <div id="compass" class="glass-pill compass-box" aria-label="Bússola 360 graus">
+          <div class="compass-viewport">
+            <div class="compass-needle" aria-hidden="true"></div>
+            <div id="compass-strip" class="compass-strip"></div>
+          </div>
+          <div class="compass-readout">
+            <span id="compass-cardinal">N</span>
+            <span id="compass-deg">0°</span>
+          </div>
+        </div>
+
+        <div class="glass-pill timer-pill" aria-label="Tempo decorrido">
+          <span class="timer-dot"></span>
+          <span id="hud-timer">00:00</span>
+        </div>
+      </header>
+
+      <!-- Mira sutil central (quando lupa está desligada) -->
+      <div class="reticle" aria-hidden="true"></div>
+
+      <!-- Toast flutuante para iscas, dicas e status do giroscópio -->
+      <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+      <!-- Barra inferior: Radar Quente/Frio + Dock de ferramentas -->
+      <footer class="hud-bottom">
+        <div id="radar-widget" class="glass-panel radar-widget" data-zone="freezing">
+          <div class="radar-icon-wrap">
+            <span id="radar-pulse" class="radar-pulse"></span>
+            <span class="radar-core"></span>
+          </div>
+          <div class="radar-info">
+            <div class="radar-header">
+              <span id="radar-label" class="radar-label">Congelando</span>
+              <span id="radar-percent" class="radar-percent">0%</span>
+            </div>
+            <div class="radar-bar-track">
+              <div id="radar-bar-fill" class="radar-bar-fill"></div>
+            </div>
+          </div>
+        </div>
+
+        <nav class="glass-panel action-dock" aria-label="Ferramentas">
+          <button id="btn-lupa" class="dock-btn" type="button" aria-pressed="false" title="Lupa 2x (Z ou Espaço)">
+            <span class="dock-icon">🔍</span>
+            <span class="dock-label">Lupa 2×</span>
+          </button>
+
+          <button id="btn-gyro" class="dock-btn" type="button" title="Ativar ou desativar giroscópio">
+            <span class="dock-icon">📱</span>
+            <span class="dock-label">Giro</span>
+          </button>
+
+          <button id="btn-recenter" class="dock-btn" type="button" title="Recentralizar visão (R)">
+            <span class="dock-icon">🧭</span>
+            <span class="dock-label">Centro</span>
+          </button>
+
+          <button id="btn-hint" class="dock-btn" type="button" title="Dica de direção (H)">
+            <span class="dock-icon">💡</span>
+            <span class="dock-label">Dica</span>
+          </button>
+
+          <button id="btn-sound" class="dock-btn active" type="button" title="Som Web Audio (M)">
+            <span class="dock-icon">🔊</span>
+            <span class="dock-label">Som</span>
+          </button>
+        </nav>
+      </footer>
+    </section>
+
+    <!-- Tela Inicial / Seletor dos 5 Mundos -->
+    <div id="start-screen" class="overlay-modal">
+      <div class="modal-card start-card">
+        <div class="brand-header">
+          <span class="brand-banana" aria-hidden="true">🍌</span>
+          <div>
+            <h1>Ache a Banana 360°</h1>
+            <p class="brand-sub">Explore em 360°, siga o radar quente/frio, use a lupa 2× e encontre a banana escondida.</p>
+          </div>
+        </div>
+
+        <div id="world-grid" class="world-grid" role="list"></div>
+
+        <div class="start-actions">
+          <button id="btn-start-play" class="btn-primary" type="button">
+            Jogar Agora
+          </button>
+          <button id="btn-start-gyro" class="btn-secondary" type="button">
+            📱 Ativar Giroscópio
+          </button>
+        </div>
+
+        <div class="start-footer">
+          <span id="gyro-status-text">Modo toque / mouse</span>
+          <span class="controls-hint">Arraste, gire o celular ou use WASD / Z (Lupa)</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal de Vitória -->
+    <div id="victory-modal" class="overlay-modal hidden">
+      <div class="modal-card victory-card">
+        <div id="victory-stars" class="victory-stars">★★★</div>
+        <h2 id="victory-title">🍌 Banana encontrada!</h2>
+
+        <div class="victory-stats">
+          <div class="stat-item">
+            <span class="stat-label">Tempo</span>
+            <strong id="victory-time">0.0s</strong>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Tentativas</span>
+            <strong id="victory-attempts">1 toque</strong>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Recorde</span>
+            <strong id="victory-best">0.0s</strong>
+          </div>
+        </div>
+
+        <div class="victory-actions">
+          <button id="btn-next-world" class="btn-primary" type="button">Próximo Mundo →</button>
+          <div class="victory-sub-actions">
+            <button id="btn-replay" class="btn-secondary" type="button">Jogar Novamente</button>
+            <button id="btn-victory-worlds" class="btn-secondary" type="button">5 Mundos</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

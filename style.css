@@ -1,0 +1,745 @@
+/* ============================================================
+   Ache a Banana 360° — Vanilla CSS Design System
+   Mobile-first, responsivo, glassmorphism limpo e alta legibilidade
+   ============================================================ */
+
+:root {
+  --bg-dark: #07111f;
+  --surface: rgba(10, 20, 36, 0.72);
+  --surface-strong: rgba(11, 22, 40, 0.9);
+  --surface-border: rgba(255, 255, 255, 0.14);
+  --text-main: #f8fafc;
+  --text-muted: #94a3b8;
+  --banana: #facc15;
+  --banana-dark: #ca8a04;
+  --accent-cyan: #38bdf8;
+  --radar-color: #38bdf8;
+  --radius-pill: 999px;
+  --radius-lg: 20px;
+  --radius-md: 14px;
+  --shadow-lg: 0 18px 48px rgba(0, 0, 0, 0.45);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg-dark);
+  color: var(--text-main);
+  font-family: 'Outfit', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+
+#app {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+#game-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+}
+
+#game-canvas:active {
+  cursor: grabbing;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* ---------- Glass Surfaces ---------- */
+.glass-pill,
+.glass-panel {
+  background: var(--surface);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--surface-border);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.32);
+}
+
+.glass-pill {
+  border-radius: var(--radius-pill);
+}
+
+.glass-panel {
+  border-radius: var(--radius-lg);
+}
+
+/* ---------- HUD Layout ---------- */
+#hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+    max(14px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  z-index: 10;
+}
+
+.hud-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.world-pill {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  color: var(--text-main);
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.16s ease, background 0.16s ease;
+}
+
+.world-pill:hover {
+  background: rgba(15, 30, 52, 0.88);
+  transform: translateY(-1px);
+}
+
+.world-pill .chevron {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.timer-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  font-size: 0.92rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.03em;
+}
+
+.timer-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--banana);
+  box-shadow: 0 0 8px rgba(250, 204, 21, 0.7);
+}
+
+/* ---------- Bússola 360° ---------- */
+.compass-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 14px;
+  min-width: 220px;
+  max-width: 340px;
+  flex: 0 1 290px;
+}
+
+.compass-viewport {
+  position: relative;
+  flex: 1;
+  height: 30px;
+  overflow: hidden;
+  mask-image: linear-gradient(to right, transparent, #000 18%, #000 82%, transparent);
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 18%, #000 82%, transparent);
+}
+
+.compass-needle {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--banana);
+  transform: translateX(-50%);
+  z-index: 2;
+  border-radius: 2px;
+}
+
+.compass-strip {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  will-change: transform;
+}
+
+.compass-tick {
+  flex: 0 0 48px; /* 15° * 3.2px/° = 48px */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  transform: translateX(-24px);
+}
+
+.tick-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-main);
+  letter-spacing: 0.04em;
+  line-height: 1;
+  margin-bottom: 3px;
+}
+
+.tick-label.north {
+  color: #f87171;
+}
+
+.tick-bar {
+  width: 2px;
+  height: 9px;
+  background: rgba(255, 255, 255, 0.65);
+  border-radius: 1px;
+}
+
+.tick-bar.minor {
+  height: 5px;
+  width: 1.5px;
+  background: rgba(255, 255, 255, 0.28);
+}
+
+.compass-readout {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  min-width: 58px;
+  justify-content: flex-end;
+  font-variant-numeric: tabular-nums;
+}
+
+#compass-cardinal {
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: var(--banana);
+}
+
+#compass-deg {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+/* ---------- Mira Central ---------- */
+.reticle {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 22px;
+  height: 22px;
+  transform: translate(-50%, -50%);
+  border: 1.5px solid rgba(255, 255, 255, 0.35);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.reticle::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  background: rgba(250, 204, 21, 0.85);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+
+/* ---------- Toast ---------- */
+.toast {
+  position: absolute;
+  left: 50%;
+  top: 74px;
+  transform: translate(-50%, -10px);
+  background: rgba(10, 20, 36, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: var(--text-main);
+  padding: 9px 18px;
+  border-radius: var(--radius-pill);
+  font-size: 0.9rem;
+  font-weight: 600;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s ease, transform 0.22s ease;
+  white-space: nowrap;
+  max-width: calc(100vw - 24px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+}
+
+.toast.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* ---------- HUD Bottom (Radar + Action Dock) ---------- */
+.hud-bottom {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.radar-widget {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  min-width: 225px;
+  flex: 0 1 270px;
+}
+
+.radar-icon-wrap {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.radar-core {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--radar-color);
+  box-shadow: 0 0 12px var(--radar-color);
+}
+
+.radar-pulse {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid var(--radar-color);
+  animation: radar-ring 1.6s ease-out infinite;
+}
+
+@keyframes radar-ring {
+  0% {
+    transform: scale(0.35);
+    opacity: 0.95;
+  }
+  100% {
+    transform: scale(1.25);
+    opacity: 0;
+  }
+}
+
+.radar-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.radar-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.radar-label {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.radar-percent {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.radar-bar-track {
+  width: 100%;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+.radar-bar-fill {
+  height: 100%;
+  width: 8%;
+  border-radius: 999px;
+  background: var(--radar-color);
+  transition: width 0.14s ease, background 0.2s ease;
+}
+
+/* ---------- Action Dock ---------- */
+.action-dock {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px;
+}
+
+.dock-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 56px;
+  height: 52px;
+  padding: 6px 8px;
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-main);
+  font: inherit;
+  cursor: pointer;
+  transition: background 0.16s ease, transform 0.14s ease, border-color 0.16s ease;
+}
+
+.dock-btn:hover {
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.dock-btn:active {
+  transform: scale(0.95);
+}
+
+.dock-btn.active {
+  background: rgba(250, 204, 21, 0.18);
+  border-color: rgba(250, 204, 21, 0.55);
+  color: #fef08a;
+}
+
+.dock-icon {
+  font-size: 1.15rem;
+  line-height: 1;
+}
+
+.dock-label {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+/* ---------- Modais (Início & Vitória) ---------- */
+.overlay-modal {
+  position: absolute;
+  inset: 0;
+  z-index: 25;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(4, 10, 20, 0.62);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  overflow-y: auto;
+}
+
+.modal-card {
+  width: 100%;
+  max-width: 680px;
+  background: var(--surface-strong);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 24px;
+  padding: 26px;
+  box-shadow: var(--shadow-lg);
+}
+
+.brand-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.brand-banana {
+  font-size: 2.8rem;
+  line-height: 1;
+  filter: drop-shadow(0 6px 14px rgba(250, 204, 21, 0.35));
+}
+
+.brand-header h1 {
+  font-size: clamp(1.5rem, 3.6vw, 2rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.brand-sub {
+  margin-top: 4px;
+  color: var(--text-muted);
+  font-size: 0.94rem;
+  line-height: 1.4;
+}
+
+/* ---------- Grid dos 5 Mundos ---------- */
+.world-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.world-card {
+  text-align: left;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  padding: 13px;
+  color: var(--text-main);
+  font: inherit;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  transition: transform 0.16s ease, background 0.16s ease, border-color 0.16s ease;
+}
+
+.world-card:hover {
+  background: rgba(255, 255, 255, 0.09);
+  transform: translateY(-2px);
+}
+
+.world-card.selected {
+  background: rgba(250, 204, 21, 0.11);
+  border-color: rgba(250, 204, 21, 0.65);
+}
+
+.world-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.world-icon {
+  font-size: 1.45rem;
+}
+
+.world-diff {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--text-main);
+}
+
+.diff-fácil { color: #86efac; background: rgba(34, 197, 94, 0.18); }
+.diff-médio { color: #fde047; background: rgba(234, 179, 8, 0.18); }
+.diff-difícil { color: #7dd3fc; background: rgba(14, 165, 233, 0.2); }
+.diff-mestre { color: #fdba74; background: rgba(249, 115, 22, 0.22); }
+
+.world-card-name {
+  font-size: 0.98rem;
+  font-weight: 700;
+}
+
+.world-card-sub {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  line-height: 1.3;
+  flex: 1;
+}
+
+.world-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 4px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 0.78rem;
+}
+
+.world-stars {
+  color: var(--banana);
+  letter-spacing: 0.08em;
+}
+
+.world-best {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+/* ---------- Botões ---------- */
+.start-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.btn-primary,
+.btn-secondary {
+  flex: 1;
+  min-width: 165px;
+  padding: 13px 20px;
+  border-radius: 14px;
+  font: inherit;
+  font-size: 0.98rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.15s ease, filter 0.15s ease, background 0.15s ease;
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, #fde047, #f59e0b);
+  color: #0f172a;
+  border: none;
+  box-shadow: 0 8px 22px rgba(245, 158, 11, 0.35);
+}
+
+.btn-primary:hover {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+}
+
+.btn-secondary {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-main);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+.btn-secondary:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.start-footer {
+  margin-top: 14px;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+/* ---------- Modal de Vitória ---------- */
+.victory-card {
+  max-width: 440px;
+  text-align: center;
+}
+
+.victory-stars {
+  font-size: 2.3rem;
+  color: var(--banana);
+  letter-spacing: 0.15em;
+  margin-bottom: 6px;
+  text-shadow: 0 4px 16px rgba(250, 204, 21, 0.45);
+}
+
+.victory-card h2 {
+  font-size: 1.4rem;
+  font-weight: 800;
+  margin-bottom: 18px;
+}
+
+.victory-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.stat-item {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 14px;
+  padding: 12px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.stat-label {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.stat-item strong {
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+
+.victory-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.victory-sub-actions {
+  display: flex;
+  gap: 10px;
+}
+
+/* ---------- Responsividade Mobile ---------- */
+@media (max-width: 680px) {
+  .hud-top {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .compass-box {
+    order: 3;
+    width: 100%;
+    max-width: none;
+    flex: 1 0 100%;
+  }
+
+  .hud-bottom {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .radar-widget {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .action-dock {
+    justify-content: space-around;
+  }
+
+  .dock-btn {
+    min-width: 52px;
+    flex: 1;
+  }
+
+  .modal-card {
+    padding: 18px;
+  }
+
+  .world-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 400px) {
+  .world-grid {
+    grid-template-columns: 1fr;
+  }
+}
